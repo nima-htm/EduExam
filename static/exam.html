@@ -1,0 +1,1157 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>EduExam – Exam</title>
+        <style>
+            *,
+            *::before,
+            *::after {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+            body {
+                font-family: system-ui, sans-serif;
+                background: #f0f4f8;
+                min-height: 100vh;
+            }
+            nav {
+                background: #4f46e5;
+                color: #fff;
+                padding: 1rem 2rem;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+            }
+            nav h1 {
+                font-size: 1.2rem;
+            }
+            #timerDisplay {
+                font-size: 1rem;
+                font-weight: 700;
+                background: rgba(255, 255, 255, 0.18);
+                padding: 0.3rem 0.9rem;
+                border-radius: 6px;
+                letter-spacing: 0.05em;
+            }
+            #timerDisplay.urgent {
+                background: #e53e3e;
+                animation: pulse 1s infinite;
+            }
+            @keyframes pulse {
+                0%,
+                100% {
+                    opacity: 1;
+                }
+                50% {
+                    opacity: 0.7;
+                }
+            }
+            main {
+                max-width: 820px;
+                margin: 2rem auto;
+                padding: 0 1rem;
+            }
+            .card {
+                background: #fff;
+                border-radius: 10px;
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+                padding: 1.5rem;
+                margin-bottom: 1rem;
+            }
+            h2 {
+                color: #1a202c;
+                font-size: 1.1rem;
+                margin-bottom: 1.25rem;
+            }
+            h3 {
+                font-size: 0.95rem;
+                color: #2d3748;
+                margin-bottom: 0.75rem;
+            }
+
+            /* Tabs */
+            .t-tabs {
+                display: flex;
+                gap: 0.4rem;
+                margin-bottom: 1.25rem;
+                border-bottom: 2px solid #edf2f7;
+                padding-bottom: 0.6rem;
+            }
+            .t-tab {
+                padding: 0.45rem 1rem;
+                border: none;
+                background: none;
+                border-radius: 6px;
+                cursor: pointer;
+                font-size: 0.9rem;
+                color: #718096;
+                font-weight: 500;
+            }
+            .t-tab.active {
+                background: #4f46e5;
+                color: #fff;
+            }
+            .t-pane {
+                display: none;
+            }
+            .t-pane.active {
+                display: block;
+            }
+
+            /* Forms */
+            .form-row {
+                display: flex;
+                flex-direction: column;
+                gap: 0.7rem;
+                margin-bottom: 1rem;
+            }
+            .form-label {
+                font-size: 0.83rem;
+                color: #4a5568;
+                font-weight: 600;
+                display: block;
+                margin-bottom: 0.2rem;
+            }
+            .form-input {
+                padding: 0.58rem 0.75rem;
+                border: 1px solid #e2e8f0;
+                border-radius: 8px;
+                font-size: 0.9rem;
+                width: 100%;
+            }
+            .form-input:focus {
+                outline: none;
+                border-color: #4f46e5;
+            }
+            .options-row {
+                display: flex;
+                gap: 0.5rem;
+                align-items: center;
+                margin-bottom: 0.35rem;
+            }
+            .options-row input {
+                flex: 1;
+            }
+
+            /* Buttons */
+            .btn {
+                padding: 0.55rem 1.1rem;
+                border-radius: 7px;
+                border: none;
+                cursor: pointer;
+                font-size: 0.88rem;
+                font-weight: 600;
+                transition: filter 0.15s;
+            }
+            .btn:hover {
+                filter: brightness(0.92);
+            }
+            .btn-primary {
+                background: #4f46e5;
+                color: #fff;
+            }
+            .btn-success {
+                background: #38a169;
+                color: #fff;
+            }
+            .btn-warning {
+                background: #d69e2e;
+                color: #fff;
+            }
+            .btn-danger {
+                background: #e53e3e;
+                color: #fff;
+            }
+            .btn-ghost {
+                background: #edf2f7;
+                color: #4a5568;
+            }
+            .btn-sm {
+                padding: 0.3rem 0.65rem;
+                font-size: 0.78rem;
+            }
+
+            /* Question cards (teacher list) */
+            .q-card {
+                background: #f7fafc;
+                border: 1px solid #e2e8f0;
+                border-radius: 8px;
+                padding: 1rem;
+                margin-bottom: 0.75rem;
+            }
+            .q-card-header {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 0.5rem;
+            }
+            .q-card-meta {
+                font-size: 0.75rem;
+                color: #718096;
+                margin-top: 0.2rem;
+            }
+            .q-edit-form {
+                margin-top: 0.9rem;
+                border-top: 1px solid #e2e8f0;
+                padding-top: 0.9rem;
+                display: none;
+            }
+
+            /* Session history table */
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 0.85rem;
+            }
+            th {
+                text-align: left;
+                padding: 0.6rem 0.75rem;
+                background: #f7fafc;
+                color: #4a5568;
+                font-weight: 600;
+                border-bottom: 2px solid #e2e8f0;
+            }
+            td {
+                padding: 0.6rem 0.75rem;
+                border-bottom: 1px solid #edf2f7;
+                color: #2d3748;
+            }
+            tr:last-child td {
+                border-bottom: none;
+            }
+            .badge {
+                display: inline-block;
+                padding: 0.15rem 0.45rem;
+                border-radius: 4px;
+                font-size: 0.72rem;
+                font-weight: 600;
+            }
+            .badge-red {
+                background: #fff5f5;
+                color: #c53030;
+            }
+            .badge-green {
+                background: #f0fff4;
+                color: #276749;
+            }
+            .badge-blue {
+                background: #ebf4ff;
+                color: #2b6cb0;
+            }
+            .badge-gray {
+                background: #edf2f7;
+                color: #718096;
+            }
+
+            /* Review panel */
+            .ans-block {
+                padding: 0.85rem 1rem;
+                border-radius: 8px;
+                margin-bottom: 0.65rem;
+                border: 1px solid #e2e8f0;
+            }
+            .ans-block.correct {
+                border-color: #9ae6b4;
+                background: #f0fff4;
+            }
+            .ans-block.wrong {
+                border-color: #feb2b2;
+                background: #fff5f5;
+            }
+            .ans-block.neutral {
+                background: #f7fafc;
+            }
+            .ans-prompt {
+                font-weight: 600;
+                color: #2d3748;
+                margin-bottom: 0.4rem;
+                font-size: 0.9rem;
+            }
+            .ans-row {
+                font-size: 0.83rem;
+                color: #4a5568;
+                margin-top: 0.25rem;
+            }
+            .ans-row span {
+                font-weight: 600;
+            }
+
+            /* Student exam */
+            .q-block {
+                margin-bottom: 1.5rem;
+                padding-bottom: 1.5rem;
+                border-bottom: 1px solid #edf2f7;
+            }
+            .q-block:last-child {
+                border-bottom: none;
+                margin-bottom: 0;
+                padding-bottom: 0;
+            }
+            .q-prompt {
+                font-weight: 600;
+                color: #2d3748;
+                margin-bottom: 0.75rem;
+            }
+            .q-type-badge {
+                font-size: 0.72rem;
+                background: #ebf4ff;
+                color: #2b6cb0;
+                padding: 0.15rem 0.4rem;
+                border-radius: 4px;
+                margin-left: 0.5rem;
+                font-weight: 500;
+            }
+            .choice-label {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                margin-bottom: 0.45rem;
+                cursor: pointer;
+                color: #4a5568;
+                padding: 0.45rem 0.6rem;
+                border-radius: 6px;
+                border: 1px solid #e2e8f0;
+                transition: background 0.15s;
+            }
+            .choice-label:hover {
+                background: #edf2f7;
+            }
+            textarea {
+                width: 100%;
+                padding: 0.65rem 0.75rem;
+                border: 1px solid #e2e8f0;
+                border-radius: 8px;
+                font-size: 0.9rem;
+                resize: vertical;
+                min-height: 80px;
+            }
+            textarea:focus {
+                outline: none;
+                border-color: #4f46e5;
+            }
+
+            /* Toast */
+            .toast {
+                position: fixed;
+                bottom: 1.5rem;
+                right: 1.5rem;
+                background: #fffbeb;
+                border: 1px solid #f6ad55;
+                color: #744210;
+                padding: 1rem 1.4rem;
+                border-radius: 10px;
+                box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+                font-size: 0.88rem;
+                max-width: 340px;
+                display: none;
+                z-index: 200;
+            }
+            .toast.flagged {
+                background: #fff5f5;
+                border-color: #fc8181;
+                color: #c53030;
+            }
+
+            /* Misc */
+            .empty {
+                color: #a0aec0;
+                font-size: 0.88rem;
+                padding: 0.75rem 0;
+            }
+            .success-box {
+                text-align: center;
+                padding: 2.5rem;
+            }
+            .success-box h2 {
+                color: #276749;
+                font-size: 1.4rem;
+            }
+            .success-box p {
+                color: #718096;
+                margin-top: 0.5rem;
+            }
+            #startPanel {
+                text-align: center;
+                padding: 2.5rem;
+            }
+            #startPanel p {
+                color: #718096;
+                margin-bottom: 1.5rem;
+                font-size: 0.95rem;
+            }
+            .info-box {
+                background: #ebf8ff;
+                border: 1px solid #bee3f8;
+                color: #2b6cb0;
+                border-radius: 8px;
+                padding: 0.7rem 1rem;
+                font-size: 0.85rem;
+                margin-bottom: 1rem;
+            }
+        </style>
+    </head>
+    <body>
+        <nav>
+            <h1>EduExam</h1>
+            <div style="display: flex; gap: 0.75rem; align-items: center">
+                <span id="timerDisplay" style="display: none"></span>
+                <button
+                    class="btn btn-ghost btn-sm"
+                    style="
+                        color: #fff;
+                        background: rgba(255, 255, 255, 0.15);
+                        border: 1px solid rgba(255, 255, 255, 0.3);
+                    "
+                    onclick="window.location.href = '/courses-page'"
+                >
+                    Back
+                </button>
+            </div>
+        </nav>
+
+        <main>
+            <div id="toast" class="toast"></div>
+
+            <!-- ======== TEACHER PANEL ======== -->
+            <div id="teacherPanel" style="display: none">
+                <div class="card">
+                    <div class="t-tabs">
+                        <button class="t-tab active" onclick="tTab('setup')">
+                            Setup
+                        </button>
+                        <button class="t-tab" onclick="tTab('history')">
+                            Submissions
+                        </button>
+                    </div>
+
+                    <!-- Setup tab -->
+                    <div id="tPane-setup" class="t-pane active">
+                        <h2>Create Exam</h2>
+                        <div class="form-row">
+                            <div>
+                                <label class="form-label">Exam Title</label>
+                                <input
+                                    class="form-input"
+                                    type="text"
+                                    id="examTitle"
+                                    placeholder="e.g. Midterm Exam"
+                                />
+                            </div>
+                            <div>
+                                <label class="form-label"
+                                    >Duration (minutes)</label
+                                >
+                                <input
+                                    class="form-input"
+                                    type="number"
+                                    id="examDuration"
+                                    placeholder="60"
+                                    min="1"
+                                />
+                            </div>
+                            <div>
+                                <button
+                                    class="btn btn-primary"
+                                    onclick="createExam()"
+                                >
+                                    Create Exam
+                                </button>
+                            </div>
+                        </div>
+
+                        <div
+                            id="examCreated"
+                            style="
+                                display: none;
+                                margin-top: 1.5rem;
+                                border-top: 1px solid #edf2f7;
+                                padding-top: 1.5rem;
+                            "
+                        >
+                            <div id="examInfo" class="info-box"></div>
+                            <h3>Add Question</h3>
+                            <div class="form-row">
+                                <div>
+                                    <label class="form-label"
+                                        >Question Type</label
+                                    >
+                                    <select
+                                        class="form-input"
+                                        id="qType"
+                                        onchange="toggleOptions()"
+                                    >
+                                        <option value="text">Text</option>
+                                        <option value="choice">
+                                            Choice (4 options)
+                                        </option>
+                                        <option value="file">
+                                            File Upload
+                                        </option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label">Prompt</label>
+                                    <input
+                                        class="form-input"
+                                        type="text"
+                                        id="qPrompt"
+                                        placeholder="Question text..."
+                                    />
+                                </div>
+                                <div id="optionsBlock" style="display: none">
+                                    <label class="form-label">Options</label>
+                                    <div id="optionsList">
+                                        <div class="options-row">
+                                            <input
+                                                class="form-input"
+                                                type="text"
+                                                placeholder="Option A"
+                                            />
+                                        </div>
+                                        <div class="options-row">
+                                            <input
+                                                class="form-input"
+                                                type="text"
+                                                placeholder="Option B"
+                                            />
+                                        </div>
+                                        <div class="options-row">
+                                            <input
+                                                class="form-input"
+                                                type="text"
+                                                placeholder="Option C"
+                                            />
+                                        </div>
+                                        <div class="options-row">
+                                            <input
+                                                class="form-input"
+                                                type="text"
+                                                placeholder="Option D"
+                                            />
+                                        </div>
+                                    </div>
+                                    <div style="margin-top: 0.6rem">
+                                        <label class="form-label"
+                                            >Correct Answer (exact text of the
+                                            correct option)</label
+                                        >
+                                        <input
+                                            class="form-input"
+                                            type="text"
+                                            id="qCorrect"
+                                            placeholder="e.g. Option B text"
+                                        />
+                                    </div>
+                                </div>
+                                <div>
+                                    <button
+                                        class="btn btn-primary"
+                                        onclick="addQuestion()"
+                                    >
+                                        Add Question
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div style="margin-top: 1.25rem">
+                                <h3>Questions</h3>
+                                <div id="questionList"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- History tab -->
+                    <div id="tPane-history" class="t-pane">
+                        <div
+                            style="
+                                display: flex;
+                                align-items: center;
+                                justify-content: space-between;
+                                margin-bottom: 1rem;
+                            "
+                        >
+                            <h2 style="margin: 0">Submission History</h2>
+                            <div
+                                style="
+                                    display: flex;
+                                    gap: 0.5rem;
+                                    align-items: center;
+                                "
+                            >
+                                <input
+                                    class="form-input"
+                                    type="number"
+                                    id="histExamId"
+                                    placeholder="Exam ID"
+                                    style="width: 110px"
+                                />
+                                <button
+                                    class="btn btn-primary btn-sm"
+                                    onclick="loadHistory()"
+                                >
+                                    Load
+                                </button>
+                            </div>
+                        </div>
+                        <div id="historyContent">
+                            <p class="empty">
+                                Enter an Exam ID above to load submissions.
+                            </p>
+                        </div>
+
+                        <!-- Review panel -->
+                        <div
+                            id="reviewPanel"
+                            style="
+                                display: none;
+                                margin-top: 1.5rem;
+                                border-top: 1px solid #edf2f7;
+                                padding-top: 1.5rem;
+                            "
+                        >
+                            <div
+                                style="
+                                    display: flex;
+                                    align-items: center;
+                                    justify-content: space-between;
+                                    margin-bottom: 1rem;
+                                "
+                            >
+                                <h3 style="margin: 0" id="reviewTitle">
+                                    Session Review
+                                </h3>
+                                <button
+                                    class="btn btn-ghost btn-sm"
+                                    onclick="closeReview()"
+                                >
+                                    Close
+                                </button>
+                            </div>
+                            <div id="reviewContent"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ======== STUDENT PANELS ======== -->
+            <div id="startPanel" class="card" style="display: none">
+                <p id="startMsg">Ready to start the exam?</p>
+                <button class="btn btn-primary" onclick="startExam()">
+                    Start Exam
+                </button>
+            </div>
+
+            <div id="examPanel" style="display: none">
+                <div class="card">
+                    <h2 id="examTitleDisplay"></h2>
+                    <div id="questionsContainer"></div>
+                    <div style="margin-top: 1.75rem; text-align: right">
+                        <button class="btn btn-success" onclick="submitExam()">
+                            Submit Exam
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div
+                id="successPanel"
+                class="card success-box"
+                style="display: none"
+            >
+                <h2>Exam Submitted!</h2>
+                <p>Your answers have been recorded.</p>
+                <button
+                    class="btn btn-primary"
+                    style="margin-top: 1.25rem"
+                    onclick="window.location.href = '/courses-page'"
+                >
+                    Back to Courses
+                </button>
+            </div>
+        </main>
+
+        <script>
+            const token = localStorage.getItem("token");
+            const user = JSON.parse(localStorage.getItem("user") || "null");
+            if (!token || !user) {
+                window.location.href = "/";
+            }
+
+            const params = new URLSearchParams(location.search);
+            const API = "";
+            const hdrs = (json = true) => ({
+                Authorization: `Bearer ${token}`,
+                ...(json ? { "Content-Type": "application/json" } : {}),
+            });
+
+            let sessionId = null;
+            let examId = params.get("exam_id")
+                ? parseInt(params.get("exam_id"))
+                : null;
+            let timerInterval = null;
+            let createdExamId = null;
+
+            // ── Toast ──────────────────────────────────────────────
+            function toast(msg, flagged = false) {
+                const el = document.getElementById("toast");
+                el.textContent = msg;
+                el.className = "toast" + (flagged ? " flagged" : "");
+                el.style.display = "block";
+                clearTimeout(el._t);
+                el._t = setTimeout(() => {
+                    el.style.display = "none";
+                }, 5000);
+            }
+
+            // ── Anti-cheat listeners ───────────────────────────────
+            async function sendCheatSignal(event) {
+                if (!sessionId) return;
+                try {
+                    const r = await fetch(
+                        `${API}/exam/session/${sessionId}/cheat-signal`,
+                        {
+                            method: "POST",
+                            headers: hdrs(),
+                            body: JSON.stringify({ event }),
+                        },
+                    );
+                    const d = await r.json();
+                    if (r.ok) toast(d.warning, d.is_flagged);
+                } catch (_) {}
+            }
+            document.addEventListener("visibilitychange", () => {
+                if (document.hidden) sendCheatSignal("tab_switch");
+            });
+            document.addEventListener("copy", () => sendCheatSignal("copy"));
+            window.addEventListener("blur", () => sendCheatSignal("blur"));
+
+            // ── Timer ──────────────────────────────────────────────
+            function startTimer(remainingSeconds) {
+                const display = document.getElementById("timerDisplay");
+                display.style.display = "block";
+                let rem = remainingSeconds;
+                const tick = () => {
+                    const m = String(Math.floor(rem / 60)).padStart(2, "0");
+                    const s = String(rem % 60).padStart(2, "0");
+                    display.textContent = `${m}:${s}`;
+                    display.className = rem <= 60 ? "urgent" : "";
+                    if (rem <= 0) {
+                        clearInterval(timerInterval);
+                        submitExam();
+                        return;
+                    }
+                    rem--;
+                };
+                tick();
+                timerInterval = setInterval(tick, 1000);
+            }
+
+            // ── Teacher tab switch ─────────────────────────────────
+            function tTab(name) {
+                document
+                    .querySelectorAll(".t-tab")
+                    .forEach((t, i) =>
+                        t.classList.toggle(
+                            "active",
+                            ["setup", "history"][i] === name,
+                        ),
+                    );
+                document
+                    .querySelectorAll(".t-pane")
+                    .forEach((p) =>
+                        p.classList.toggle("active", p.id === `tPane-${name}`),
+                    );
+            }
+
+            // ── Teacher: create exam ───────────────────────────────
+            async function createExam() {
+                const title = document.getElementById("examTitle").value.trim();
+                const duration = parseInt(
+                    document.getElementById("examDuration").value,
+                );
+                if (!title || !duration) {
+                    alert("Title and duration are required");
+                    return;
+                }
+                const r = await fetch(`${API}/exam/`, {
+                    method: "POST",
+                    headers: hdrs(),
+                    body: JSON.stringify({ title, duration_minutes: duration }),
+                });
+                const d = await r.json();
+                if (!r.ok) {
+                    alert(d.detail || "Failed");
+                    return;
+                }
+                createdExamId = d.id;
+                document.getElementById("examCreated").style.display = "block";
+                document.getElementById("examInfo").textContent =
+                    `Exam created! ID: ${createdExamId} — share this with students.`;
+            }
+
+            // ── Teacher: toggle options block ─────────────────────
+            function toggleOptions() {
+                const type = document.getElementById("qType").value;
+                document.getElementById("optionsBlock").style.display =
+                    type === "choice" ? "block" : "none";
+            }
+
+            // ── Teacher: add question ─────────────────────────────
+            async function addQuestion() {
+                const type = document.getElementById("qType").value;
+                const prompt = document.getElementById("qPrompt").value.trim();
+                if (!prompt) {
+                    alert("Prompt required");
+                    return;
+                }
+                let options = null,
+                    correct_answer = null;
+                if (type === "choice") {
+                    options = Array.from(
+                        document.querySelectorAll("#optionsList input"),
+                    )
+                        .map((i) => i.value.trim())
+                        .filter(Boolean);
+                    if (options.length < 2) {
+                        alert("Add at least 2 options");
+                        return;
+                    }
+                    correct_answer =
+                        document.getElementById("qCorrect").value.trim() ||
+                        null;
+                }
+                const r = await fetch(
+                    `${API}/exam/${createdExamId}/questions`,
+                    {
+                        method: "POST",
+                        headers: hdrs(),
+                        body: JSON.stringify({
+                            type,
+                            prompt,
+                            options,
+                            correct_answer,
+                        }),
+                    },
+                );
+                const d = await r.json();
+                if (!r.ok) {
+                    alert(d.detail || "Failed");
+                    return;
+                }
+                document.getElementById("qPrompt").value = "";
+                document.getElementById("qCorrect").value = "";
+                document
+                    .querySelectorAll("#optionsList input")
+                    .forEach((i) => (i.value = ""));
+                appendQuestionCard(d);
+            }
+
+            function appendQuestionCard(q) {
+                const list = document.getElementById("questionList");
+                const div = document.createElement("div");
+                div.className = "q-card";
+                div.id = `qcard-${q.id}`;
+                div.innerHTML = buildQCard(q);
+                list.appendChild(div);
+            }
+
+            function buildQCard(q) {
+                const optText = q.options ? q.options.join(", ") : "—";
+                const correct = q.correct_answer
+                    ? `<span class="badge badge-green">✓ ${q.correct_answer}</span>`
+                    : "";
+                return `
+      <div class="q-card-header">
+        <div>
+          <strong>Q${q.id}:</strong> ${q.prompt}
+          <div class="q-card-meta"><span class="badge badge-blue">${q.type}</span> ${q.type === "choice" ? `Options: ${optText}` : ""} ${correct}</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="toggleEdit(${q.id})">Edit</button>
+      </div>
+      <div class="q-edit-form" id="qedit-${q.id}">
+        <div class="form-row">
+          <div>
+            <label class="form-label">Prompt</label>
+            <input class="form-input" id="ep-${q.id}" value="${q.prompt.replace(/"/g, "&quot;")}" />
+          </div>
+          ${
+              q.type === "choice"
+                  ? `
+          <div>
+            <label class="form-label">Options (comma-separated)</label>
+            <input class="form-input" id="eo-${q.id}" value="${(q.options || []).join(", ")}" />
+          </div>
+          <div>
+            <label class="form-label">Correct Answer</label>
+            <input class="form-input" id="ec-${q.id}" value="${q.correct_answer || ""}" placeholder="Exact text of correct option" />
+          </div>`
+                  : ""
+          }
+          <div>
+            <button class="btn btn-primary btn-sm" onclick="saveEdit(${q.id}, '${q.type}')">Save</button>
+            <button class="btn btn-ghost btn-sm" style="margin-left:.4rem" onclick="toggleEdit(${q.id})">Cancel</button>
+          </div>
+        </div>
+      </div>`;
+            }
+
+            function toggleEdit(qid) {
+                const ef = document.getElementById(`qedit-${qid}`);
+                ef.style.display =
+                    ef.style.display === "block" ? "none" : "block";
+            }
+
+            async function saveEdit(qid, type) {
+                const prompt = document
+                    .getElementById(`ep-${qid}`)
+                    .value.trim();
+                const body = { prompt };
+                if (type === "choice") {
+                    const optsRaw = document.getElementById(`eo-${qid}`).value;
+                    body.options = optsRaw
+                        .split(",")
+                        .map((s) => s.trim())
+                        .filter(Boolean);
+                    body.correct_answer =
+                        document.getElementById(`ec-${qid}`).value.trim() ||
+                        null;
+                }
+                const r = await fetch(`${API}/exam/questions/${qid}`, {
+                    method: "PUT",
+                    headers: hdrs(),
+                    body: JSON.stringify(body),
+                });
+                const d = await r.json();
+                if (!r.ok) {
+                    alert(d.detail || "Save failed");
+                    return;
+                }
+                document.getElementById(`qcard-${qid}`).innerHTML =
+                    buildQCard(d);
+            }
+
+            // ── Teacher: load exam history ─────────────────────────
+            async function loadHistory() {
+                const eid = parseInt(
+                    document.getElementById("histExamId").value,
+                );
+                if (!eid) {
+                    alert("Enter a valid Exam ID");
+                    return;
+                }
+                const r = await fetch(`${API}/exam/${eid}/sessions`, {
+                    headers: hdrs(),
+                });
+                const data = await r.json();
+                if (!r.ok) {
+                    document.getElementById("historyContent").innerHTML =
+                        `<p class="empty">${data.detail || "Error loading sessions"}</p>`;
+                    return;
+                }
+                closeReview();
+                if (!data.length) {
+                    document.getElementById("historyContent").innerHTML =
+                        '<p class="empty">No submissions yet for this exam.</p>';
+                    return;
+                }
+                document.getElementById("historyContent").innerHTML = `
+      <table>
+        <thead><tr><th>Student</th><th>National Code</th><th>Started</th><th>Submitted</th><th>Score</th><th>Flag</th><th></th></tr></thead>
+        <tbody>${data
+            .map(
+                (s) => `
+          <tr>
+            <td>${s.student_name}</td>
+            <td>${s.student_national_code}</td>
+            <td>${fmt(s.started_at)}</td>
+            <td>${s.submitted_at ? fmt(s.submitted_at) : '<span class="badge badge-gray">In progress</span>'}</td>
+            <td>${s.total_scoreable > 0 ? `<span class="badge badge-blue">${s.auto_score}/${s.total_scoreable}</span>` : '<span class="badge badge-gray">—</span>'}</td>
+            <td>${s.is_flagged ? '<span class="badge badge-red">Flagged</span>' : '<span class="badge badge-green">Clean</span>'}</td>
+            <td><button class="btn btn-ghost btn-sm" onclick="loadReview(${s.id}, '${s.student_name}')">Review</button></td>
+          </tr>`,
+            )
+            .join("")}
+        </tbody>
+      </table>`;
+            }
+
+            async function loadReview(sid, name) {
+                const r = await fetch(`${API}/exam/session/${sid}/review`, {
+                    headers: hdrs(),
+                });
+                const d = await r.json();
+                if (!r.ok) {
+                    alert(d.detail || "Failed to load review");
+                    return;
+                }
+                document.getElementById("reviewTitle").textContent =
+                    `Review: ${name}`;
+                document.getElementById("reviewPanel").style.display = "block";
+                document.getElementById("reviewContent").innerHTML = d.answers
+                    .map((a) => {
+                        let cls = "neutral";
+                        if (a.is_correct === true) cls = "correct";
+                        if (a.is_correct === false) cls = "wrong";
+                        return `<div class="ans-block ${cls}">
+        <div class="ans-prompt">${a.prompt} <span class="badge badge-blue">${a.type}</span></div>
+        <div class="ans-row">Student: <span>${a.student_answer ?? "(no answer)"}</span></div>
+        ${a.correct_answer != null ? `<div class="ans-row">Correct: <span style="color:#276749">${a.correct_answer}</span></div>` : ""}
+        ${a.is_correct === true ? '<div class="ans-row" style="color:#276749">✓ Correct</div>' : ""}
+        ${a.is_correct === false ? '<div class="ans-row" style="color:#c53030">✗ Incorrect</div>' : ""}
+      </div>`;
+                    })
+                    .join("");
+            }
+
+            function closeReview() {
+                document.getElementById("reviewPanel").style.display = "none";
+                document.getElementById("reviewContent").innerHTML = "";
+            }
+
+            function fmt(iso) {
+                if (!iso) return "—";
+                const d = new Date(iso);
+                return (
+                    d.toLocaleDateString() +
+                    " " +
+                    d.toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                    })
+                );
+            }
+
+            // ── Student: start exam ────────────────────────────────
+            async function startExam() {
+                const r = await fetch(`${API}/exam/${examId}/start`, {
+                    method: "POST",
+                    headers: hdrs(),
+                });
+                const data = await r.json();
+                if (!r.ok) {
+                    alert(data.detail || "Failed to start exam");
+                    return;
+                }
+                sessionId = data.id;
+
+                const timeRes = await fetch(
+                    `${API}/exam/session/${sessionId}/time`,
+                    { headers: hdrs() },
+                );
+                const timeData = await timeRes.json();
+
+                const qRes = await fetch(`${API}/exam/${examId}/questions`, {
+                    headers: hdrs(),
+                });
+                const questions = await qRes.json();
+
+                document.getElementById("startPanel").style.display = "none";
+                document.getElementById("examPanel").style.display = "block";
+                document.getElementById("questionsContainer").innerHTML =
+                    questions.map((q, i) => buildStudentQ(q, i + 1)).join("");
+
+                startTimer(timeData.remaining_seconds);
+            }
+
+            function buildStudentQ(q, num) {
+                let input = "";
+                if (q.type === "choice" && q.options) {
+                    input = q.options
+                        .map(
+                            (opt) =>
+                                `<label class="choice-label"><input type="radio" name="q${q.id}" value="${opt}" /> ${opt}</label>`,
+                        )
+                        .join("");
+                } else if (q.type === "file") {
+                    input = `<input type="file" id="file_q${q.id}" />`;
+                } else {
+                    input = `<textarea id="ans_${q.id}" placeholder="Your answer..."></textarea>`;
+                }
+                return `<div class="q-block" data-qid="${q.id}" data-type="${q.type}">
+      <p class="q-prompt">${num}. ${q.prompt}<span class="q-type-badge">${q.type}</span></p>
+      ${input}
+    </div>`;
+            }
+
+            // ── Student: submit exam ───────────────────────────────
+            async function submitExam() {
+                clearInterval(timerInterval);
+                document.getElementById("timerDisplay").style.display = "none";
+                for (const block of document.querySelectorAll(".q-block")) {
+                    const qid = parseInt(block.dataset.qid);
+                    const type = block.dataset.type;
+                    if (type === "file") {
+                        const fi = block.querySelector("input[type=file]");
+                        if (fi && fi.files[0]) {
+                            const fd = new FormData();
+                            fd.append("file", fi.files[0]);
+                            fd.append("question_id", qid);
+                            await fetch(
+                                `${API}/exam/session/${sessionId}/answer/file`,
+                                {
+                                    method: "POST",
+                                    headers: hdrs(false),
+                                    body: fd,
+                                },
+                            );
+                        }
+                    } else if (type === "choice") {
+                        const sel = block.querySelector(
+                            `input[name="q${qid}"]:checked`,
+                        );
+                        if (sel)
+                            await fetch(
+                                `${API}/exam/session/${sessionId}/answer`,
+                                {
+                                    method: "POST",
+                                    headers: hdrs(),
+                                    body: JSON.stringify({
+                                        question_id: qid,
+                                        value: sel.value,
+                                    }),
+                                },
+                            );
+                    } else {
+                        const ta = block.querySelector("textarea");
+                        if (ta && ta.value.trim())
+                            await fetch(
+                                `${API}/exam/session/${sessionId}/answer`,
+                                {
+                                    method: "POST",
+                                    headers: hdrs(),
+                                    body: JSON.stringify({
+                                        question_id: qid,
+                                        value: ta.value,
+                                    }),
+                                },
+                            );
+                    }
+                }
+                await fetch(`${API}/exam/session/${sessionId}/submit`, {
+                    method: "POST",
+                    headers: hdrs(),
+                });
+                document.getElementById("examPanel").style.display = "none";
+                document.getElementById("successPanel").style.display = "block";
+            }
+
+            // ── Init ───────────────────────────────────────────────
+            if (user.role === "teacher") {
+                document.getElementById("teacherPanel").style.display = "block";
+                if (createdExamId)
+                    document.getElementById("histExamId").value = createdExamId;
+            } else {
+                if (!examId) examId = parseInt(prompt("Enter Exam ID:") || "0");
+                if (examId) {
+                    document.getElementById("startPanel").style.display =
+                        "block";
+                    document.getElementById("startMsg").textContent =
+                        `Ready to start Exam #${examId}?`;
+                }
+            }
+        </script>
+    </body>
+</html>
