@@ -43,6 +43,9 @@ class Exam(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     title = Column(String, nullable=False)
     duration_minutes = Column(Integer, nullable=False)
+    auto_check = Column(Boolean, default=True, nullable=False)
+    available_from = Column(DateTime, nullable=True)
+    available_until = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     questions = relationship("Question", back_populates="exam")
 

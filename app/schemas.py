@@ -53,6 +53,17 @@ class EnrollmentOut(BaseModel):
 class ExamCreate(BaseModel):
     title: str
     duration_minutes: int
+    auto_check: bool = True
+    available_from: Optional[datetime] = None
+    available_until: Optional[datetime] = None
+
+
+class ExamUpdate(BaseModel):
+    title: Optional[str] = None
+    duration_minutes: Optional[int] = None
+    auto_check: Optional[bool] = None
+    available_from: Optional[datetime] = None
+    available_until: Optional[datetime] = None
 
 
 class ExamOut(BaseModel):
@@ -60,6 +71,9 @@ class ExamOut(BaseModel):
     user_id: int
     title: str
     duration_minutes: int
+    auto_check: bool
+    available_from: Optional[datetime] = None
+    available_until: Optional[datetime] = None
     created_at: Optional[datetime] = None
 
     model_config = {"from_attributes": True}

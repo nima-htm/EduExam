@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>EduExam – Admin Portal</title>
+        <link rel="stylesheet" href="/static/index.css" />
+        <style>
+            .admin-container {
+                max-width: 900px;
+                width: 100%;
+                margin: 2rem;
+                background: white;
+                padding: 2rem;
+                border-radius: 12px;
+                box-shadow: 0 4px 24px rgba(0, 0, 0, 0.05);
+            }
+            .header-row {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 2rem;
+            }
+
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-top: 1rem;
+            }
+            th,
+            td {
+                padding: 0.75rem 1rem;
+                text-align: left;
+                border-bottom: 1px solid #e2e8f0;
+            }
+            th {
+                background-color: #f7fafc;
+                color: #4a5568;
+            }
+            .role-badge {
+                display: inline-block;
+                padding: 0.25rem 0.5rem;
+                border-radius: 4px;
+                font-size: 0.8rem;
+                font-weight: bold;
+                text-transform: uppercase;
+            }
+            .role-admin {
+                background: #feebc8;
+                color: #c05621;
+            }
+            .role-teacher {
+                background: #ebf8ff;
+                color: #2b6cb0;
+            }
+            .role-student {
+                background: #f0fff4;
+                color: #2f855a;
+            }
+            select.action-select {
+                width: auto;
+                display: inline-block;
+                padding: 0.4rem;
+                margin-right: 0.5rem;
+                font-size: 0.85rem;
+            }
+            .btn-logout {
+                background: #e2e8f0;
+                color: #4a5568;
+                border: none;
+                padding: 0.5rem 1rem;
+                border-radius: 6px;
+                cursor: pointer;
+                font-weight: 600;
+            }
+            .btn-logout:hover {
+                background: #cbd5e0;
+            }
+            /* Modal Backdrop Overlay */
+            .modal-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.4);
+                backdrop-filter: blur(4px);
+                display: none; /* Hidden by default */
+                align-items: center;
+                justify-content: center;
+                z-index: 1000;
+            }
+
+            /* Modal Content Card inheriting form design */
+            .modal-card {
+                background: #fff;
+                border-radius: 12px;
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+                padding: 2rem;
+                width: 100%;
+                max-width: 400px;
+                animation: fadeIn 0.2s ease-out;
+            }
+
+            .modal-card h2 {
+                font-size: 1.4rem;
+                color: #1a202c;
+                margin-bottom: 1rem;
+            }
+
+            .modal-actions {
+                display: flex;
+                gap: 0.5rem;
+                margin-top: 1.5rem;
+            }
+
+            .modal-actions button {
+                flex: 1;
+                padding: 0.75rem;
+                border-radius: 8px;
+                font-size: 1rem;
+                cursor: pointer;
+                font-weight: 600;
+                border: none;
+                transition: background 0.2s;
+            }
+
+            .btn-secondary {
+                background: #edf2f7;
+                color: #4a5568;
+            }
+
+            .btn-secondary:hover {
+                background: #e2e8f0;
+            }
+
+            @keyframes fadeIn {
+                from {
+                    opacity: 0;
+                    transform: scale(0.95);
+                }
+                to {
+                    opacity: 1;
+                    transform: scale(1);
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="admin-container">
+            <div class="header-row">
+                <div>
+                    <h1>Admin Dashboard</h1>
+                    <p class="sub">Manage system authorization layout roles</p>
+                </div>
+                <div>
+                    <button
+                        class="btn-logout"
+                        style="
+                            background: #4f46e5;
+                            color: white;
+                            margin-right: 0.5rem;
+                        "
+                        onclick="togglePasswordModal(true)"
+                    >
+                        Change Password
+                    </button>
+                    <button class="btn-logout" onclick="logout()">
+                        Logout
+                    </button>
+                </div>
+            </div>
+
+            <div id="passwordModal" class="modal-overlay">
+                <div class="modal-card">
+                    <h2>Change Password</h2>
+                    <p class="sub" style="margin-bottom: 1rem">
+                        Update your administrator credentials below
+                    </p>
+
+                    <form
+                        onsubmit="
+                            event.preventDefault();
+                            submitNewPassword();
+                        "
+                    >
+                        <label for="newAdminPassword"
+                            >New Password
+                            <input
+                                type="password"
+                                id="newAdminPassword"
+                                placeholder="Enter new password"
+                                required
+                            />
+                        </label>
+
+                        <div class="modal-actions">
+                            <button
+                                type="button"
+                                class="btn-secondary"
+                                onclick="togglePasswordModal(false)"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="submit"
+                                style="background: #4f46e5; color: #fff"
+                            >
+                                Save Password
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div id="adminMsg" class="msg" style="margin-bottom: 1rem"></div>
+
+            <h3>Registered Users Panel</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>National Code</th>
+                        <th>Current Role</th>
+                        <th>Modify Assignment</th>
+                    </tr>
+                </thead>
+                <tbody id="userTableBody">
+                    <tr>
+                        <td colspan="5">
+                            Loading user infrastructure records...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <script>
+            // Define global variables so all functions can access them
+            let token = "";
+            let user = {};
+
+            function showAdminMsg(text, type) {
+                const el = document.getElementById("adminMsg");
+                if (el) {
+                    el.textContent = text;
+                    el.className = "msg " + type;
+                    el.style.display = text ? "block" : "none";
+                }
+            }
+
+            function togglePasswordModal(show) {
+                const modal = document.getElementById("passwordModal");
+                if (modal) {
+                    modal.style.display = show ? "flex" : "none";
+                }
+                if (!show) {
+                    const input = document.getElementById("newAdminPassword");
+                    if (input) input.value = "";
+                }
+            }
+
+            async function submitNewPassword() {
+                const newPassword = document.getElementById("newAdminPassword").value;
+                if (!newPassword) {
+                    showAdminMsg("Password cannot be blank.", "error");
+                    return;
+                }
+
+                try {
+                    const res = await fetch("/admin/change-password", {
+                        method: "PUT",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": `Bearer ${token}`
+                        },
+                        body: JSON.stringify({ new_password: newPassword })
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.detail || "Failed to update password.");
+
+                    showAdminMsg(data.detail, "success");
+                    togglePasswordModal(false);
+
+                    const warningBanner = document.getElementById("securityWarning");
+                    if (warningBanner) {
+                        warningBanner.style.display = "none";
+                    }
+                } catch (err) {
+                    showAdminMsg(err.message, "error");
+                    togglePasswordModal(false);
+                }
+            }
+
+            async function fetchUsers() {
+                try {
+                    const res = await fetch("/admin/users", {
+                        headers: { "Authorization": `Bearer ${token}` }
+                    });
+                    if (!res.ok) throw new Error("Failed to load records.");
+                    const users = await res.json();
+
+                    const tbody = document.getElementById("userTableBody");
+                    if (!tbody) return;
+                    tbody.innerHTML = "";
+
+                    users.forEach(u => {
+                        const tr = document.createElement("tr");
+                        tr.innerHTML = `
+                            <td>${u.id}</td>
+                            <td><strong>${u.name}</strong></td>
+                            <td><code>${u.national_code}</code></td>
+                            <td><span class="role-badge role-${u.role}">${u.role}</span></td>
+                            <td>
+                                <select class="action-select" id="select-${u.id}">
+                                    <option value="student" ${u.role === 'student' ? 'selected' : ''}>Student</option>
+                                    <option value="teacher" ${u.role === 'teacher' ? 'selected' : ''}>Teacher</option>
+                                    <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
+                                </select>
+                                <button style="padding:0.4rem; font-size:0.85rem;" onclick="updateRole(${u.id})">Update</button>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                } catch (err) {
+                    showAdminMsg("Error pulling active users infrastructure records.", "error");
+                }
+            }
+
+            async function updateRole(userId) {
+                const selectEl = document.getElementById(`select-${userId}`);
+                const newRole = selectEl ? selectEl.value : "";
+                try {
+                    const res = await fetch("/admin/change-role", {
+                        method: "PUT",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": `Bearer ${token}`
+                        },
+                        body: JSON.stringify({ user_id: userId, new_role: newRole })
+                    });
+                    const data = await res.json();
+                    if(!res.ok) throw new Error(data.detail || "Update failed.");
+
+                    showAdminMsg(data.detail, "success");
+                    fetchUsers();
+                } catch(err) {
+                    showAdminMsg(err.message, "error");
+                }
+            }
+
+            function logout() {
+                localStorage.clear();
+                window.location.href = "/";
+            }
+
+            // This block guarantees the DOM is 100% loaded before checking IDs or elements
+            window.onload = function() {
+                token = localStorage.getItem("token");
+                user = JSON.parse(localStorage.getItem("user") || "{}");
+
+                // Client authorization gate
+                if (!token || user.role !== 'admin') {
+                    alert("Access Denied: Administrative Clearance Required.");
+                    window.location.href = "/";
+                    return;
+                }
+
+                // Safe warning banner manipulation
+                const warningBanner = document.getElementById("securityWarning");
+                if (warningBanner && user.national_code === "admin") {
+                    warningBanner.style.display = "block";
+                }
+
+                // Kick off user tracking list load
+                fetchUsers();
+            };
+        </script>
+    </body>
+</html>

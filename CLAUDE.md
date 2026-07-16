@@ -1,5 +1,3 @@
-
-
 Authentication: 
   Sepereate login and register tabs 
   Clear register after submition

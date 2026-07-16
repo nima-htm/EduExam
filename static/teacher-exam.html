@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>EduExam – Teacher</title>
+        <link rel="stylesheet" href="/static/css/exam.css" />
+    </head>
+    <body>
+        <nav>
+            <h1>EduExam</h1>
+            <button
+                class="btn btn-ghost btn-sm"
+                style="
+                    color: #fff;
+                    background: rgba(255, 255, 255, 0.15);
+                    border: 1px solid rgba(255, 255, 255, 0.3);
+                "
+                onclick="window.location.href = '/courses-page'"
+            >
+                Back
+            </button>
+        </nav>
+
+        <main>
+            <div id="toast" class="toast"></div>
+
+            <div class="card">
+                <div class="t-tabs">
+                    <button class="t-tab active" onclick="tTab('create')">
+                        Create Exam
+                    </button>
+                    <button class="t-tab" onclick="tTab('exams')">
+                        My Exams
+                    </button>
+                    <button class="t-tab" onclick="tTab('history')">
+                        Submissions
+                    </button>
+                </div>
+
+                <!-- ===== Create tab (step-by-step wizard) ===== -->
+                <div id="tPane-create" class="t-pane active">
+                    <div class="stepper">
+                        <div class="step active" id="step-ind-1">
+                            1. Details
+                        </div>
+                        <div class="step" id="step-ind-2">2. Questions</div>
+                        <div class="step" id="step-ind-3">3. Review</div>
+                    </div>
+
+                    <!-- Step 1: details -->
+                    <div class="wizard-step active" id="wstep-1">
+                        <h2>Exam Details</h2>
+                        <div class="form-row">
+                            <div>
+                                <label class="form-label">Exam Title</label>
+                                <input
+                                    class="form-input"
+                                    type="text"
+                                    id="examTitle"
+                                    placeholder="e.g. Midterm Exam"
+                                />
+                            </div>
+                            <div>
+                                <label class="form-label"
+                                    >Duration (minutes)</label
+                                >
+                                <input
+                                    class="form-input"
+                                    type="number"
+                                    id="examDuration"
+                                    placeholder="60"
+                                    min="1"
+                                />
+                            </div>
+                        </div>
+                        <div class="checkbox-row">
+                            <input
+                                type="checkbox"
+                                id="examAutoCheck"
+                                checked
+                                onchange="updateAutoCheckHint()"
+                            />
+                            <label for="examAutoCheck"
+                                >Auto-check answers (4-choice questions only)</label
+                            >
+                        </div>
+                        <p class="hint" id="autoCheckHint"></p>
+                        <div class="form-row" style="margin-top: 1rem">
+                            <div>
+                                <label>Available From (optional)</label>
+                                <div style="display: flex; gap: 0.5rem;">
+                                    <input
+                                        class="form-input"
+                                        type="date"
+                                        id="examFromDate"
+                                        required
+                                        style="flex: 2;"
+                                    />
+                                    <input
+                                        class="form-input"
+                                        type="time"
+                                        id="examFromTime"
+                                        required
+                                        style="flex: 1;"
+                                    />
+                                </div>
+                            </div>
+                            <div>
+                                <label class="form-label"
+                                    >Available Until (optional)</label
+                                >
+                                <input
+                                    class="form-input"
+                                    type="datetime-local"
+                                    id="examUntil"
+                                />
+                            </div>
+                            <p class="hint">
+                                Leave both empty to let students take the exam
+                                anytime.
+                            </p>
+                        </div>
+                        <div class="wizard-nav">
+                            <span></span>
+                            <button
+                                class="btn btn-primary"
+                                onclick="createExamStep()"
+                            >
+                                Create & Continue →
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: questions -->
+                    <div class="wizard-step" id="wstep-2">
+                        <div id="examInfo" class="info-box"></div>
+                        <h2>Add Questions</h2>
+                        <div class="form-row">
+                            <div>
+                                <label class="form-label">Question Type</label>
+                                <select
+                                    class="form-input"
+                                    id="qType"
+                                    onchange="toggleOptions()"
+                                ></select>
+                            </div>
+                            <div>
+                                <label class="form-label">Prompt</label>
+                                <input
+                                    class="form-input"
+                                    type="text"
+                                    id="qPrompt"
+                                    placeholder="Question text..."
+                                />
+                            </div>
+                            <div id="optionsBlock" style="display: none">
+                                <label class="form-label">Options</label>
+                                <div id="optionsList">
+                                    <div class="options-row">
+                                        <input
+                                            class="form-input"
+                                            type="text"
+                                            placeholder="Option A"
+                                        />
+                                    </div>
+                                    <div class="options-row">
+                                        <input
+                                            class="form-input"
+                                            type="text"
+                                            placeholder="Option B"
+                                        />
+                                    </div>
+                                    <div class="options-row">
+                                        <input
+                                            class="form-input"
+                                            type="text"
+                                            placeholder="Option C"
+                                        />
+                                    </div>
+                                    <div class="options-row">
+                                        <input
+                                            class="form-input"
+                                            type="text"
+                                            placeholder="Option D"
+                                        />
+                                    </div>
+                                </div>
+                                <div style="margin-top: 0.6rem">
+                                    <label class="form-label"
+                                        >Correct Answer (exact text of the
+                                        correct option)</label
+                                    >
+                                    <input
+                                        class="form-input"
+                                        type="text"
+                                        id="qCorrect"
+                                        placeholder="e.g. Option B text"
+                                    />
+                                </div>
+                            </div>
+                            <div>
+                                <button
+                                    class="btn btn-primary"
+                                    onclick="addQuestion()"
+                                >
+                                    Add Question
+                                </button>
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 1.25rem">
+                            <h3>Questions</h3>
+                            <div id="questionList"></div>
+                        </div>
+
+                        <div class="wizard-nav">
+                            <button
+                                class="btn btn-ghost"
+                                onclick="gotoStep(1)"
+                            >
+                                ← Back
+                            </button>
+                            <button
+                                class="btn btn-primary"
+                                onclick="gotoStep(3)"
+                            >
+                                Review →
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: review -->
+                    <div class="wizard-step" id="wstep-3">
+                        <h2>Review &amp; Finish</h2>
+                        <div id="reviewSummary"></div>
+                        <div class="wizard-nav">
+                            <button
+                                class="btn btn-ghost"
+                                onclick="gotoStep(2)"
+                            >
+                                ← Back
+                            </button>
+                            <button
+                                class="btn btn-success"
+                                onclick="finishWizard()"
+                            >
+                                Finish
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== My Exams tab ===== -->
+                <div id="tPane-exams" class="t-pane">
+                    <h2>My Exams</h2>
+                    <div id="examsList">
+                        <p class="empty">Loading…</p>
+                    </div>
+                </div>
+
+                <!-- ===== Submissions tab ===== -->
+                <div id="tPane-history" class="t-pane">
+                    <h2>Submissions</h2>
+                    <div class="search-bar">
+                        <input
+                            class="form-input"
+                            type="text"
+                            id="histSearchName"
+                            placeholder="Search by exam name…"
+                            oninput="renderExamPicker()"
+                        />
+                        <input
+                            class="form-input"
+                            type="date"
+                            id="histSearchDate"
+                            style="max-width: 190px"
+                            oninput="renderExamPicker()"
+                        />
+                    </div>
+                    <div id="examPicker">
+                        <p class="empty">Loading…</p>
+                    </div>
+
+                    <!-- Sessions for a chosen exam -->
+                    <div
+                        id="sessionsPanel"
+                        style="
+                            display: none;
+                            margin-top: 1.5rem;
+                            border-top: 1px solid #edf2f7;
+                            padding-top: 1.5rem;
+                        "
+                    >
+                        <div
+                            style="
+                                display: flex;
+                                align-items: center;
+                                justify-content: space-between;
+                                margin-bottom: 1rem;
+                            "
+                        >
+                            <h3 style="margin: 0" id="sessionsTitle"></h3>
+                            <button
+                                class="btn btn-ghost btn-sm"
+                                onclick="closeSessions()"
+                            >
+                                Close
+                            </button>
+                        </div>
+                        <div id="historyContent"></div>
+                    </div>
+
+                    <!-- Review panel -->
+                    <div
+                        id="reviewPanel"
+                        style="
+                            display: none;
+                            margin-top: 1.5rem;
+                            border-top: 1px solid #edf2f7;
+                            padding-top: 1.5rem;
+                        "
+                    >
+                        <div
+                            style="
+                                display: flex;
+                                align-items: center;
+                                justify-content: space-between;
+                                margin-bottom: 1rem;
+                            "
+                        >
+                            <h3 style="margin: 0" id="reviewTitle">
+                                Session Review
+                            </h3>
+                            <button
+                                class="btn btn-ghost btn-sm"
+                                onclick="closeReview()"
+                            >
+                                Close
+                            </button>
+                        </div>
+                        <div id="reviewContent"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <script src="/static/js/teacher-exam.js"></script>
+    </body>
+</html>

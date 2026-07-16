@@ -7,6 +7,7 @@ from app.auth.router import get_current_user, require_student, require_teacher
 from app.database import get_db
 from app.exam.anti_cheat import log_cheat_event
 from app.exam.service import (
+    ExamWindowError,
     add_question,
     build_session_history,
     build_session_review,
@@ -16,10 +17,12 @@ from app.exam.service import (
     get_questions,
     get_remaining_seconds,
     get_session,
+    get_user_exams,
     save_file_answer,
     start_session,
     submit_session,
     submit_text_answer,
+    update_exam,
     update_question,
 )
 from app.models import Question, User
@@ -31,6 +34,7 @@ from app.schemas import (
     ExamCreate,
     ExamOut,
     ExamSessionOut,
+    ExamUpdate,
     QuestionCreate,
     QuestionOut,
     QuestionUpdate,
@@ -48,7 +52,46 @@ def create(
     db: Session = Depends(get_db),
     user: User = Depends(require_teacher),
 ):
-    return create_exam(db, user.id, body.title, body.duration_minutes)
+    return create_exam(
+        db,
+        user.id,
+        body.title,
+        body.duration_minutes,
+        body.auto_check,
+        body.available_from,
+        body.available_until,
+    )
+
+
+@router.get("/", response_model=List[ExamOut])
+def my_exams(db: Session = Depends(get_db), user: User = Depends(require_teacher)):
+    return get_user_exams(db, user.id)
+
+
+@router.put("/{exam_id}", response_model=ExamOut)
+def edit_exam(
+    exam_id: int,
+    body: ExamUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_teacher),
+):
+    exam = get_exam(db, exam_id)
+    if not exam:
+        raise HTTPException(status_code=404, detail="Exam not found")
+    if exam.user_id != user.id:
+        raise HTTPException(status_code=403, detail="Not your exam")
+    fields = body.model_dump(exclude_unset=True)
+    return update_exam(
+        db,
+        exam_id,
+        title=body.title,
+        duration_minutes=body.duration_minutes,
+        auto_check=body.auto_check,
+        available_from=body.available_from,
+        available_until=body.available_until,
+        set_from="available_from" in fields,
+        set_until="available_until" in fields,
+    )
 
 
 @router.post("/{exam_id}/questions", response_model=QuestionOut, status_code=201)
@@ -67,6 +110,17 @@ def add_question_route(
         raise HTTPException(
             status_code=400, detail="type must be 'choice', 'text', or 'file'"
         )
+    if exam.auto_check:
+        if body.type != "choice":
+            raise HTTPException(
+                status_code=400,
+                detail="Auto-check exams only allow 4-choice questions.",
+            )
+        if not (body.correct_answer and body.correct_answer.strip()):
+            raise HTTPException(
+                status_code=400,
+                detail="Auto-check choice questions require a correct answer.",
+            )
     return add_question(
         db, exam_id, body.type, body.prompt, body.options, body.correct_answer
     )
@@ -134,7 +188,10 @@ def start(
 ):
     if not get_exam(db, exam_id):
         raise HTTPException(status_code=404, detail="Exam not found")
-    return start_session(db, exam_id, user.id)
+    try:
+        return start_session(db, exam_id, user.id)
+    except ExamWindowError as e:
+        raise HTTPException(status_code=403, detail=str(e))
 
 
 @router.get("/session/{session_id}/time", response_model=RemainingTimeOut)

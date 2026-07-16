@@ -4,32 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EduExam – Courses</title>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: system-ui, sans-serif; background: #f0f4f8; min-height: 100vh; }
-    nav { background: #4f46e5; color: #fff; padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between; }
-    nav h1 { font-size: 1.2rem; }
-    nav button { background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.3); color: #fff; padding: .4rem .9rem; border-radius: 6px; cursor: pointer; font-size: .85rem; }
-    main { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
-    .section-title { font-size: 1.2rem; font-weight: 600; color: #1a202c; margin-bottom: 1rem; }
-    .card { background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.06); padding: 1.5rem; margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; }
-    .card h3 { color: #2d3748; font-size: 1rem; }
-    .card p { color: #718096; font-size: .85rem; margin-top: .2rem; }
-    .btn { padding: .45rem .9rem; border-radius: 6px; border: none; cursor: pointer; font-size: .85rem; font-weight: 500; }
-    .btn-primary { background: #4f46e5; color: #fff; }
-    .btn-primary:hover { background: #4338ca; }
-    .btn-secondary { background: #edf2f7; color: #4a5568; }
-    .btn-secondary:hover { background: #e2e8f0; }
-    .btn-danger { background: #fed7d7; color: #c53030; }
-    .create-form { background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.06); padding: 1.5rem; margin-bottom: 1.5rem; display: flex; gap: 1rem; align-items: flex-end; }
-    .create-form label { flex: 1; font-size: .85rem; color: #4a5568; font-weight: 500; }
-    .create-form input { width: 100%; padding: .6rem .75rem; border: 1px solid #e2e8f0; border-radius: 8px; margin-top: .3rem; }
-    .empty { color: #a0aec0; font-size: .9rem; padding: 1rem 0; }
-    .badge { display: inline-block; background: #ebf4ff; color: #2b6cb0; font-size: .75rem; padding: .2rem .5rem; border-radius: 4px; margin-top: .25rem; }
-    .msg { padding: .6rem 1rem; border-radius: 8px; font-size: .85rem; margin-bottom: 1rem; display: none; }
-    .msg.error { background: #fff5f5; color: #c53030; }
-    .msg.success { background: #f0fff4; color: #276749; }
-  </style>
+  <link rel="stylesheet" href="/static/css/course.css" />
 </head>
 <body>
 <nav>
@@ -61,90 +36,6 @@
   </div>
 </main>
 
-<script>
-  const token = localStorage.getItem('token');
-  const user = JSON.parse(localStorage.getItem('user') || 'null');
-  if (!token || !user) { window.location.href = '/'; }
-
-  const API = '';
-  const headers = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${token}` });
-
-  document.getElementById('userName').textContent = user.name + ' (' + user.role + ')';
-
-  function logout() {
-    localStorage.clear();
-    window.location.href = '/';
-  }
-
-  function showMsg(text, type) {
-    const el = document.getElementById('msg');
-    el.textContent = text;
-    el.className = 'msg ' + type;
-    el.style.display = text ? 'block' : 'none';
-  }
-
-  function courseCard(c, actions) {
-    return `<div class="card">
-      <div>
-        <h3>${c.title}</h3>
-        <span class="badge">ID: ${c.id}</span>
-      </div>
-      <div style="display:flex;gap:.5rem">${actions}</div>
-    </div>`;
-  }
-
-  async function loadTeacher() {
-    document.getElementById('teacherSection').style.display = 'block';
-    const res = await fetch(`${API}/courses/my`, { headers: headers() });
-    const courses = await res.json();
-    const el = document.getElementById('myCourses');
-    if (!courses.length) { el.innerHTML = '<p class="empty">No courses yet.</p>'; return; }
-    el.innerHTML = courses.map(c => courseCard(c, `<a href="/exam-page?teacher=1" class="btn btn-secondary">Exams</a>`)).join('');
-  }
-
-  async function loadStudent() {
-    document.getElementById('studentSection').style.display = 'block';
-    const res = await fetch(`${API}/courses/`, { headers: headers() });
-    const courses = await res.json();
-    const enrollRes = await fetch(`${API}/courses/enrolled`, { headers: headers() });
-    const enrollments = await enrollRes.json();
-    const enrolledIds = new Set(enrollments.map(e => e.course_id));
-    const el = document.getElementById('allCourses');
-    if (!courses.length) { el.innerHTML = '<p class="empty">No courses available.</p>'; return; }
-    el.innerHTML = courses.map(c => {
-      const enrolled = enrolledIds.has(c.id);
-      const action = enrolled
-        ? `<button class="btn btn-secondary" onclick="goExam(${c.id})">Take Exam</button>`
-        : `<button class="btn btn-primary" onclick="enroll(${c.id})">Enroll</button>`;
-      return courseCard(c, action);
-    }).join('');
-  }
-
-  async function createCourse() {
-    const title = document.getElementById('newTitle').value.trim();
-    if (!title) { showMsg('Title is required', 'error'); return; }
-    const res = await fetch(`${API}/courses/`, { method: 'POST', headers: headers(), body: JSON.stringify({ title }) });
-    const data = await res.json();
-    if (!res.ok) { showMsg(data.detail || 'Failed to create course', 'error'); return; }
-    document.getElementById('newTitle').value = '';
-    showMsg('Course created!', 'success');
-    loadTeacher();
-  }
-
-  async function enroll(courseId) {
-    const res = await fetch(`${API}/courses/${courseId}/enroll`, { method: 'POST', headers: headers() });
-    const data = await res.json();
-    if (!res.ok) { showMsg(data.detail || 'Enrollment failed', 'error'); return; }
-    showMsg('Enrolled successfully!', 'success');
-    loadStudent();
-  }
-
-  function goExam(courseId) {
-    window.location.href = `/exam-page?course_id=${courseId}`;
-  }
-
-  if (user.role === 'teacher') loadTeacher();
-  else loadStudent();
-</script>
+<script src="/static/js/course.js"></script>
 </body>
 </html>
